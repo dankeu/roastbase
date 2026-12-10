@@ -1,5 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { scan, ScanError, validateUrl } from "./scan.ts";
+import { scan, ScanError, type Signals, validateUrl } from "./scan.ts";
 import { evaluate } from "./evaluate.ts";
 
 const cors = {
@@ -17,6 +17,32 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 
 const PUBLIC_COLS =
   "id,url,final_url,description,lang,score,tier,roast,categories,top_fix,quick_wins,signals,created_at";
+
+// Save every scan (success or failure) before AI grading, so the data survives grading errors.
+async function saveScan(
+  url: string,
+  lang: string,
+  description: string | null,
+  s: Signals | null,
+  error: string | null,
+): Promise<string | null> {
+  const row: Record<string, unknown> = s
+    ? {
+      url, lang, description, ok: true,
+      final_url: s.final_url, http_status: s.status, load_ms: s.load_ms, bytes: s.bytes,
+      title: s.title, meta_description: s.meta_description, og_title: s.og_title, og_image: s.og_image,
+      favicon: s.favicon, viewport: s.viewport, html_lang: s.html_lang, h1: s.h1, h2: s.h2,
+      ctas: s.ctas, cta_count: s.cta_count, forms: s.forms,
+      form_fields: s.forms.reduce((n, f) => n + f.inputs, 0),
+      social_proof: s.social_proof, pricing_mentioned: s.pricing_mentioned, nav_links: s.nav_links,
+      images: s.images, images_missing_alt: s.images_missing_alt, word_count: s.word_count,
+      thin_content: s.thin_content, used_renderer: s.used_renderer, page_text: s.text,
+    }
+    : { url, lang, description, ok: false, error };
+  const { data, error: dbErr } = await db.from("page_scans").insert(row).select("id").single();
+  if (dbErr) console.error("saveScan", dbErr);
+  return data?.id ?? null;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -47,7 +73,14 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (cached) return json({ ...cached, cached: true });
 
-    const signals = await scan(url);
+    let signals: Signals;
+    try {
+      signals = await scan(url);
+    } catch (e) {
+      if (e instanceof ScanError) await saveScan(url, lang, description, null, e.message);
+      throw e;
+    }
+    const scan_id = await saveScan(url, lang, description, signals, null);
     const ev = await evaluate(signals, description, lang);
 
     const { text: _text, ...storedSignals } = signals;
@@ -60,6 +93,7 @@ Deno.serve(async (req) => {
         lang,
         ...ev,
         signals: storedSignals,
+        scan_id,
       })
       .select(PUBLIC_COLS)
       .single();

@@ -23,8 +23,8 @@ Built for a Supabase hackathon (Seoul). Every voter has a project URL and is cur
 
 - **Name:** Roastbase (logo: `roast` + `base` in ember orange + 🔥)
 - **Tagline:** Paste your landing page. Get roasted.
-- **Subline:** Let a marketing agent look at your page, roast it, and tell you exactly what to fix.
-- **Korean subline:** 마케팅 에이전트가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.
+- **Subline:** Let AI look at your page, roast it, and tell you exactly what to fix.
+- **Korean subline:** AI가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.
 - **Headline layout:** always exactly two lines. Line 1 is the first half of the tagline, line 2 is "Get roasted." on the orange sticker. Neither line may wrap, on any screen size.
 - **Korean tagline:** 랜딩 페이지 붙여넣고, 탈탈 털려보세요.
 - **Positioning:** a fun way to get marketing advice and funnel optimization.
@@ -80,8 +80,9 @@ Browser (Vite + React, Vercel)
   └─ POST /functions/v1/roast {url, description?, lang}
        Supabase Edge Function `roast`
          1. scan.ts      fetch page → structured signals
-         2. evaluate.ts  OpenAI → 6 category scores, roast, fix, quick wins
-         3. insert into `roasts` (service role) → return row
+         2. save scan    insert into `page_scans` (always, even if grading fails; failed scans saved with ok=false + error)
+         3. evaluate.ts  OpenAI → 6 category scores, roast, fix, quick wins
+         4. insert into `roasts` with `scan_id` (service role) → return row
   └─ GET roast by id (supabase-js, RLS read) for /r/:id
 ```
 
@@ -102,7 +103,9 @@ Browser (Vite + React, Vercel)
 `public.roasts` (`supabase/migrations/20261210000000_roasts.sql`):
 `id, url, final_url, description, lang ('en'|'ko'), score (0–100), tier, roast, categories jsonb, top_fix, quick_wins jsonb, signals jsonb, user_id, is_public, created_at`.
 
-RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
+`public.page_scans` (`supabase/migrations/20261210010000_page_scans.sql`): one row per submitted URL, saved right after scanning and before AI grading. Columns: `url, final_url, lang, description, ok, error, http_status, load_ms, bytes, title, meta_description, og_title, og_image, favicon, viewport, html_lang, h1[], h2[], ctas[], cta_count, forms, form_fields, social_proof[], pricing_mentioned, nav_links, images, images_missing_alt, word_count, thin_content, used_renderer, page_text, created_at`. RLS on with no policies: private, only the edge function (service role) reads/writes. `roasts.scan_id` links a roast to its scan. Cached roasts (same URL + language within 10 minutes) don't create a new scan.
+
+`roasts` RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
 
 ## Config and secrets
 

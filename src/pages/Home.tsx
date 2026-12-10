@@ -8,7 +8,7 @@ const T = {
   en: {
     tag: 'Paste your landing page.',
     tag2: 'Get roasted.',
-    sub: 'Let a marketing agent look at your page, roast it, and tell you exactly what to fix.',
+    sub: 'Let AI look at your page, roast it, and tell you exactly what to fix.',
     url: 'yourstartup.com',
     desc: 'Optional: what does it do, in one line? (helps for JS-heavy pages)',
     go: 'Roast my page 🔥',
@@ -17,7 +17,7 @@ const T = {
   ko: {
     tag: '랜딩 페이지 붙여넣고,',
     tag2: '탈탈 털려보세요.',
-    sub: '마케팅 에이전트가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.',
+    sub: 'AI가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.',
     url: 'yourstartup.com',
     desc: '선택: 한 줄로 무슨 서비스인지 알려주세요 (JS로만 된 페이지면 큰 도움 됨)',
     go: '내 페이지 털어주세요 🔥',
