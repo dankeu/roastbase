@@ -4,6 +4,7 @@ import { roastUrl, type Roast } from '../lib/supabase'
 import { RoastResult } from '../components/RoastResult'
 import { TIERS } from '../lib/meter'
 import { useLang } from '../lib/lang'
+import { WallOfShame } from './Wall'
 
 const T = {
   en: {
@@ -125,6 +126,10 @@ export default function Home() {
             {tier.label[lang]}
           </div>
         ))}
+      </div>
+
+      <div className="pt-6 border-t-[3px] border-dashed border-cream/15">
+        <WallOfShame home />
       </div>
     </div>
   )

@@ -15,6 +15,7 @@ const T = {
     count: (n: number) => `${n} ${n === 1 ? 'roast' : 'roasts'} on the wall`,
     avg: 'average score',
     live: 'LIVE',
+    all: (n: number) => `See all ${n} roasts on the wall →`,
     ago: (m: number) => (m < 1 ? 'just now' : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`),
   },
   ko: {
@@ -26,6 +27,7 @@ const T = {
     count: (n: number) => `로스트 ${n}개`,
     avg: '평균 점수',
     live: 'LIVE',
+    all: (n: number) => `로스트 ${n}개 전부 보기 →`,
     ago: (m: number) => (m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 전`),
   },
 }
@@ -38,6 +40,12 @@ function sortRows(rows: WallRoast[], sort: WallSort) {
 }
 
 export default function Wall() {
+  return <WallOfShame />
+}
+
+const HOME_LIMIT = 8
+
+export function WallOfShame({ home = false }: { home?: boolean }) {
   const [lang] = useLang()
   const t = T[lang]
   const [sort, setSort] = useState<WallSort>('latest')
@@ -61,8 +69,13 @@ export default function Wall() {
       .channel('wall-of-shame')
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'roasts', filter: 'is_public=eq.true' },
+        { event: '*', schema: 'public', table: 'roasts' },
         (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const gone = (payload.old as { id?: string })?.id
+            if (gone) setRows((prev) => (prev ?? []).filter((x) => x.id !== gone))
+            return
+          }
           const r = payload.new as WallRoast & { is_public: boolean }
           if (!r?.id || !r.is_public || r.score == null) return
           setRows((prev) => {
@@ -85,8 +98,12 @@ export default function Wall() {
   return (
     <div className="space-y-8">
       <div className="text-center space-y-3">
-        <div className="text-6xl animate-wobble inline-block">🪦</div>
-        <h1 className="font-display text-[clamp(2rem,8vw,3.5rem)] font-extrabold leading-none tracking-tight">{t.title}</h1>
+        <div className={`${home ? 'text-5xl' : 'text-6xl'} animate-wobble inline-block`}>🪦</div>
+        {home ? (
+          <h2 className="font-display text-[clamp(1.8rem,7vw,3rem)] font-extrabold leading-none tracking-tight">{t.title}</h2>
+        ) : (
+          <h1 className="font-display text-[clamp(2rem,8vw,3.5rem)] font-extrabold leading-none tracking-tight">{t.title}</h1>
+        )}
         <p className="text-cream/70">{t.sub}</p>
         <div className="flex items-center justify-center gap-3 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-meat/20 px-3 py-1 font-bold text-meat">
@@ -124,7 +141,7 @@ export default function Wall() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2">
-          {rows.map((r, i) => {
+          {(home ? rows.slice(0, HOME_LIMIT) : rows).map((r, i) => {
             const tier = tierFor(r.score)
             const mins = Math.floor((now - new Date(r.created_at).getTime()) / 60_000)
             return (
@@ -138,8 +155,11 @@ export default function Wall() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate font-display text-lg font-extrabold">{hostOf(r.final_url ?? r.url)}</div>
-                    <div className="text-xs text-cream/50">{t.ago(mins)}</div>
+                    <div className="truncate font-display text-lg font-extrabold">{r.product_name || hostOf(r.final_url ?? r.url)}</div>
+                    <div className="truncate text-xs text-cream/50">
+                      {r.product_name ? `${hostOf(r.final_url ?? r.url)} · ` : ''}
+                      {t.ago(mins)}
+                    </div>
                   </div>
                   <div className="shrink-0 rounded-xl border-[3px] border-current px-2 py-1 text-center leading-none" style={{ color: tier.color }}>
                     <div className="text-2xl">{tier.emoji}</div>
@@ -153,6 +173,14 @@ export default function Wall() {
               </Link>
             )
           })}
+        </div>
+      )}
+
+      {home && rows && rows.length > HOME_LIMIT && (
+        <div className="text-center">
+          <Link to="/wall" className="btn-chunky inline-block rounded-full bg-cream px-6 py-3 font-display font-extrabold text-char">
+            {t.all(rows.length)}
+          </Link>
         </div>
       )}
     </div>

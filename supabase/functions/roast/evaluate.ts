@@ -11,6 +11,7 @@ export const CATEGORIES = [
 ] as const;
 
 export type Evaluation = {
+  product_name: string | null;
   score: number;
   tier: string;
   roast: string;
@@ -61,6 +62,11 @@ const SCHEMA = {
     type: "object",
     additionalProperties: false,
     properties: {
+      product_name: {
+        type: "string",
+        description:
+          "The product's brand name as shown on the page (e.g. 'Linear'), no tagline, max 40 chars. If the founder's one-liner starts with 'Name: ...', use that Name.",
+      },
       roast: { type: "string", description: "Max 3 punchy sentences." },
       categories: {
         type: "object",
@@ -81,7 +87,7 @@ const SCHEMA = {
       top_fix: { type: "string" },
       quick_wins: { type: "array", items: { type: "string" }, description: "Exactly 3 items." },
     },
-    required: ["roast", "categories", "top_fix", "quick_wins"],
+    required: ["product_name", "roast", "categories", "top_fix", "quick_wins"],
   },
 };
 
@@ -149,7 +155,9 @@ function normalize(input: any): Evaluation {
   );
   const roast = humanize(String(input?.roast ?? "")).trim();
   if (!roast) throw new Error("Empty roast");
+  const product_name = humanize(String(input?.product_name ?? "")).replace(/\s+/g, " ").trim().slice(0, 40) || null;
   return {
+    product_name,
     score,
     tier: tierFor(score),
     roast: roast.slice(0, 600),

@@ -41,9 +41,12 @@ export function RoastResult({ r, onAgain }: { r: Roast & { is_public?: boolean }
   return (
     <div className="space-y-8">
       <div className="text-center">
-        <a href={r.final_url ?? r.url} target="_blank" rel="noreferrer" className="font-display text-2xl font-bold underline decoration-ember decoration-4 underline-offset-4">
-          {host}
-        </a>
+        <h1 className="font-display text-3xl font-extrabold">{r.product_name || host}</h1>
+        {r.product_name && (
+          <a href={r.final_url ?? r.url} target="_blank" rel="noreferrer" className="text-sm text-cream/60 underline decoration-ember underline-offset-4">
+            {host}
+          </a>
+        )}
       </div>
 
       <RoastMeter score={r.score} lang={lang} />

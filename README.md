@@ -59,11 +59,11 @@ The AI scores 6 categories 0–10. The server computes the overall score from fi
 | Friction / 이탈 장벽 | `friction` | 12% |
 | Polish / 완성도 | `polish` | 12% |
 
-Each roast returns: the roast (2 short sentences, about 35 words), 6 category scores with a short note (about 12 words), a **#1 fix** (one sentence) to ship today, and **3 quick wins** (one short line each).
+Each roast returns: the **product name** (`product_name`, extracted by the AI from the page; for hackathon entries it comes from the Builder Day listing), the roast (2 short sentences, about 35 words), 6 category scores with a short note (about 12 words), a **#1 fix** (one sentence) to ship today, and **3 quick wins** (one short line each).
 
 **Writing rules for results:** simple, plain words a busy founder gets instantly; no jargon or filler. **No em dashes or en dashes** anywhere in results, so it reads human. Enforced twice: in the prompt and by `humanize()` (`src/lib/text.ts`, copied to `supabase/functions/roast/text.ts`), which also cleans older stored roasts on display.
 
-**Result layout (top to bottom):** site name, Roast Meter, roast, #1 fix, quick wins, score breakdown (compact rows), "What we scanned 👀" (collapsed), wall link.
+**Result layout (top to bottom):** product name (with the site's domain as a small link), Roast Meter, roast, #1 fix, quick wins, score breakdown (compact rows), "What we scanned 👀" (collapsed), wall link.
 
 ## Funnel
 
@@ -72,7 +72,7 @@ Each roast returns: the roast (2 short sentences, about 35 words), 6 category sc
 2. Scan + grade: loading lines mirror the real scan steps.
 3. Result shown immediately at `/r/:id`: Roast Meter, roast, #1 fix, category bars, quick wins, "What we saw 👀" scan summary, copy link.
 4. **Every roast goes on the Wall of Shame 🪦 automatically** (`roasts.is_public` defaults to `true`). The home page warns: "Heads up: every roast goes on the public Wall of Shame 🪦". The result page links to the wall.
-5. **Wall of Shame** at `/wall`: every posted roast, live. New posts slide in for everyone via Supabase Realtime. Tabs: Latest / Most burnt / Chef's Kiss.
+5. **Wall of Shame** at `/wall` and on the **home page** below the form (first 8 cards, then "See all N roasts on the wall →"). Every roast, live: new roasts slide in and deleted ones disappear for everyone via Supabase Realtime. Tabs: Latest / Most burnt / Chef's Kiss. Cards show the **product name** (domain and time underneath), score stamp, roast, tier.
 
 **Current focus:** roast analysis + Wall of Shame.
 
@@ -111,7 +111,7 @@ Browser (Vite + React, Vercel)
 ## Data model
 
 `public.roasts` (`supabase/migrations/20261210000000_roasts.sql`):
-`id, url, final_url, description, lang ('en'|'ko'), score (0–100), tier, roast, categories jsonb, top_fix, quick_wins jsonb, signals jsonb, user_id, is_public, created_at`.
+`id, url, final_url, product_name, description, lang ('en'|'ko'), score (0–100), tier, roast, categories jsonb, top_fix, quick_wins jsonb, signals jsonb, user_id, is_public, created_at`.
 
 `public.page_scans` (`supabase/migrations/20261210010000_page_scans.sql`): one row per submitted URL, saved right after scanning and before AI grading. Columns: `url, final_url, lang, description, ok, error, http_status, load_ms, bytes, title, meta_description, og_title, og_image, favicon, viewport, html_lang, h1[], h2[], ctas[], cta_count, forms, form_fields, social_proof[], pricing_mentioned, nav_links, images, images_missing_alt, word_count, thin_content, used_renderer, page_text, created_at`. RLS on with no policies: private, only the edge function (service role) reads/writes. `roasts.scan_id` links a roast to its scan. Cached roasts (same URL + language within 10 minutes) don't create a new scan.
 
@@ -161,7 +161,7 @@ src/
   App.tsx                 layout + routes (/ and /r/:id)
   pages/Home.tsx          form, EN/KO toggle, loading lines, inline result
   pages/RoastPage.tsx     /r/:id permalink
-  pages/Wall.tsx          /wall, Wall of Shame (live, tabs: Latest / Most burnt / Chef's Kiss)
+  pages/Wall.tsx          /wall page + `WallOfShame` section (also rendered on Home with `home`)
   components/LangToggle.tsx  EN/한국어 toggle in the header
   lib/lang.ts             shared language state (localStorage `roastbase.lang`, defaults to browser language)
   components/RoastMeter.tsx, CategoryBars.tsx, ScanSummary.tsx, RoastResult.tsx

@@ -11,6 +11,7 @@ export type Roast = {
   id: string
   url: string
   final_url: string | null
+  product_name: string | null
   description: string | null
   lang: Lang
   score: number
@@ -63,9 +64,9 @@ export async function getRoast(id: string): Promise<Roast | null> {
 
 export type WallSort = 'latest' | 'burnt' | 'best'
 
-export type WallRoast = Pick<Roast, 'id' | 'url' | 'final_url' | 'lang' | 'score' | 'tier' | 'roast' | 'created_at'>
+export type WallRoast = Pick<Roast, 'id' | 'url' | 'final_url' | 'product_name' | 'lang' | 'score' | 'tier' | 'roast' | 'created_at'>
 
-export const WALL_COLS = 'id,url,final_url,lang,score,tier,roast,created_at'
+export const WALL_COLS = 'id,url,final_url,product_name,lang,score,tier,roast,created_at'
 
 export async function fetchWall(sort: WallSort): Promise<WallRoast[]> {
   let q = supabase.from('roasts').select(WALL_COLS).eq('is_public', true)

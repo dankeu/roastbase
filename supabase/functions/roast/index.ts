@@ -16,7 +16,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 });
 
 const PUBLIC_COLS =
-  "id,url,final_url,description,lang,score,tier,roast,categories,top_fix,quick_wins,signals,created_at";
+  "id,url,final_url,product_name,description,lang,score,tier,roast,categories,top_fix,quick_wins,signals,created_at";
 
 // Save every scan (success or failure) before AI grading, so the data survives grading errors.
 async function saveScan(
