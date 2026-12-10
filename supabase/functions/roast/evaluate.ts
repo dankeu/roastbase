@@ -41,6 +41,7 @@ Rules:
 - top_fix: ONE change they can ship today, one sentence, 25 words max. If you suggest copy, keep the example short.
 - quick_wins: exactly 3, each one short action starting with a verb, 12 words max.
 - Category notes: one short sentence each, 12 words max, specific to this page.
+- Never mention internal field names from the signals (thin_content, cta_count, og_image, etc.). Say it in plain words ("the page is almost empty").
 - Write like a human, not an AI. NEVER use em dashes (—) or en dashes (–). Use commas, periods, colons, or parentheses instead.`;
 
 // Korean output must read like it was written by a Korean growth marketer, not translated.
