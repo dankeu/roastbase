@@ -1,0 +1,153 @@
+# Roastbase 🔥
+
+> **Paste your landing page. Get roasted.**
+
+Roastbase is a playful way to get marketing advice and funnel optimization. Paste a landing page URL, an AI growth marketer scans the real page, grades it on the **Roast Meter**, and tells you exactly what to fix: brutally, lovingly.
+
+Built for a Supabase hackathon (Seoul). Every voter has a project URL and is curious what an AI thinks of it.
+
+**This README is the single source of truth for Roastbase.** Product copy, pricing, tiers, funnel, stack, and infra live here. If code or copy disagrees with this file, fix one of them so they match. Update this file in the same change whenever any of these change.
+
+---
+
+## Links
+
+| What | Where |
+|---|---|
+| Live site | https://roastbase.app (DNS pending) · https://roastbase.vercel.app |
+| Vercel project | `roastbase` (team `daniels-projects-e71b1aaf`) |
+| GitHub | https://github.com/dankeu/roastbase |
+| Supabase project | https://xaukeczldwpjjnaphynw.supabase.co (ref `xaukeczldwpjjnaphynw`) |
+
+## Brand
+
+- **Name:** Roastbase (logo: `roast` + `base` in ember orange + 🔥)
+- **Tagline:** Paste your landing page. Get roasted.
+- **Korean tagline:** 랜딩 페이지를 붙여넣고, 구워지세요.
+- **Positioning:** a fun way to get marketing advice and funnel optimization.
+- **Voice:** savage but friendly. Roast the page, never the person. Funny, specific, grounded in the actual page.
+- **Languages:** English and Korean (한국어). Toggle on the home page; the roast is written in the selected language.
+- **Look:** playful. Near-black background, ember orange `#ff5a1f`, flame yellow `#ffb800`, cream `#fff4e0`, meat pink `#ff4d6d`. Fonts: Bricolage Grotesque (display) + Pretendard (Korean/body). Tilted sticker cards, thick borders, hard drop shadows, wobble/stamp animations, emoji confetti.
+
+## Roast Meter
+
+Score is 0–100, Rotten-Tomatoes style. Source of truth in code: `src/lib/meter.ts` (UI) and `tierFor` in `supabase/functions/roast/evaluate.ts` (server).
+
+| Score | Tier key | Label (EN / KO) | Emoji |
+|---|---|---|---|
+| 80–100 | `chefs_kiss` | Chef's Kiss / 셰프의 키스 | 👨‍🍳 |
+| 55–79 | `medium` | Medium / 미디엄 | 🍖 |
+| 30–54 | `raw` | Raw / 날것 | 🥩 |
+| 0–29 | `burnt` | Burnt to a crisp / 새까맣게 탐 | 💀 |
+
+### Grading rubric
+
+The AI scores 6 categories 0–10. The server computes the overall score from fixed weights (the model never picks the total), so the meter always matches the bars.
+
+| Category | Key | Weight |
+|---|---|---|
+| Headline clarity | `headline` | 22% |
+| Value prop | `value_prop` | 20% |
+| Call to action | `cta` | 20% |
+| Social proof | `social_proof` | 14% |
+| Friction | `friction` | 12% |
+| Polish | `polish` | 12% |
+
+Each roast returns: the roast (max 3 sentences), 6 category scores with a one-line note, a **#1 fix** to ship today, and **3 quick wins**.
+
+## Funnel
+
+**Today's MVP (live):**
+1. Home: paste URL, optional one-liner, EN/한국어 toggle, "Roast my page 🔥".
+2. Scan + grade: loading lines mirror the real scan steps.
+3. Result shown immediately at `/r/:id`: Roast Meter, roast, #1 fix, category bars, quick wins, "What we saw 👀" scan summary, copy link.
+
+**Next (planned, in order):**
+1. **Signup gate:** results hidden until the user signs up (Supabase Auth, email + password, email confirmation off). Roast is claimed to the user via a `claim_roast` RPC; RLS becomes owner-only.
+2. **Wall of Shame:** logged-in users can post their roast publicly (`is_public`); new posts appear live for everyone via Supabase Realtime.
+3. **Full Roast, $19.99:** paid marketing teardown (messaging, CTA, funnel leaks, 3 prioritized fixes) via a Stripe Payment Link with `client_reference_id=<roast id>`. Fulfillment is manual for now.
+4. **Share card:** 1200×630 PNG of the roast for screenshots.
+5. **Vote line** under each roast: "Laughed? Vote for Roastbase 🗳️".
+
+## How it works
+
+```
+Browser (Vite + React, Vercel)
+  └─ POST /functions/v1/roast {url, description?, lang}
+       Supabase Edge Function `roast`
+         1. scan.ts      fetch page → structured signals
+         2. evaluate.ts  OpenAI → 6 category scores, roast, fix, quick wins
+         3. insert into `roasts` (service role) → return row
+  └─ GET roast by id (supabase-js, RLS read) for /r/:id
+```
+
+**Scanner** (`supabase/functions/roast/scan.ts`): validates public http(s) URLs only (blocks localhost/private IPs); fetches with a browser UA, 10s timeout, 500 KB cap; extracts title, meta description, OG tags, favicon, viewport, `lang`, h1/h2, CTA buttons, form field counts, social-proof hints, pricing mention, nav links, image alt coverage, word count, load time, and visible text. Pages with under 60 words are flagged `thin_content` (JS-only SPA). If `JINA_API_KEY` is set, thin pages are re-rendered through `r.jina.ai`; otherwise the founder's one-liner fills the gap.
+
+**Evaluator** (`supabase/functions/roast/evaluate.ts`): OpenAI Chat Completions with strict JSON-schema structured output. Model from `OPENAI_MODEL` (default `gpt-5-mini`). Retries up to 3 times.
+
+**Cache:** the same URL + language within 10 minutes returns the stored roast (fast demos, fewer tokens).
+
+## Stack
+
+- Frontend: Vite + React + TypeScript + Tailwind v4, react-router. Hosted on Vercel (`vercel.json` SPA rewrite).
+- Backend: Supabase: Postgres + RLS, Edge Functions (Deno), Realtime (enabled on `roasts`), Auth (planned).
+- AI: OpenAI API.
+
+## Data model
+
+`public.roasts` (`supabase/migrations/20261210000000_roasts.sql`):
+`id, url, final_url, description, lang ('en'|'ko'), score (0–100), tier, roast, categories jsonb, top_fix, quick_wins jsonb, signals jsonb, user_id, is_public, created_at`.
+
+RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
+
+## Config and secrets
+
+Never commit secrets. `.env*` files are gitignored.
+
+| Name | Where | Purpose |
+|---|---|---|
+| `VITE_SUPABASE_URL` | `.env.local` + Vercel env | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | `.env.local` + Vercel env | Public anon key |
+| `OPENAI_API_KEY` | Supabase secret | Grading |
+| `OPENAI_MODEL` | Supabase secret (optional) | Override model, default `gpt-5-mini` |
+| `JINA_API_KEY` | Supabase secret (optional) | Render JS-only pages |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | auto-injected in Edge Functions | DB writes |
+
+## Develop
+
+```bash
+npm install
+cp .env.local.example .env.local   # fill in the anon key
+npm run dev
+```
+
+Edge function locally:
+
+```bash
+supabase functions serve roast --env-file supabase/functions/.env
+```
+
+## Deploy
+
+```bash
+supabase link --project-ref xaukeczldwpjjnaphynw
+supabase db push
+supabase secrets set OPENAI_API_KEY=... 
+supabase functions deploy roast --no-verify-jwt
+vercel --prod
+```
+
+## Repo map
+
+```
+src/
+  App.tsx                 layout + routes (/ and /r/:id)
+  pages/Home.tsx          form, EN/KO toggle, loading lines, inline result
+  pages/RoastPage.tsx     /r/:id permalink
+  components/RoastMeter.tsx, CategoryBars.tsx, ScanSummary.tsx, RoastResult.tsx
+  lib/supabase.ts         client, types, roastUrl(), getRoast()
+  lib/meter.ts            tiers (labels, emoji, colors)
+supabase/
+  migrations/             schema
+  functions/roast/        index.ts (handler), scan.ts, evaluate.ts
+```

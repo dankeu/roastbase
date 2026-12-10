@@ -1,0 +1,34 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@b-fuze/deno-dom@0.1.56": "0.1.56",
+    "jsr:@supabase/supabase-js@2": "2.120.0"
+  },
+  "jsr": {
+    "@b-fuze/deno-dom@0.1.56": {
+      "integrity": "8030e2dc1d8750f1682b53462ab893d9c3470f2287feecbe22f44a88c54ab148"
+    },
+    "@supabase/supabase-js@2.120.0": {
+      "integrity": "1da3485958948434b3a8c2df417ce6ee5dbc0a79fd31bc78b5595a739dc48979"
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@supabase/supabase-js@^2.120.0",
+        "npm:@tailwindcss/vite@^4.3.5",
+        "npm:@types/node@^26.6.6",
+        "npm:@types/react-dom@^19.3.0",
+        "npm:@types/react@^19.3.0",
+        "npm:@vitejs/plugin-react@^6.3.0",
+        "npm:oxlint@^1.94.0",
+        "npm:react-dom@^19.3.1",
+        "npm:react-router-dom@^7.18.7",
+        "npm:react@^19.3.1",
+        "npm:tailwindcss@^4.3.5",
+        "npm:typescript@~7.0.2",
+        "npm:vite@^8.4.0"
+      ]
+    }
+  }
+}

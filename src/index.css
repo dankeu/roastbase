@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Pretendard Variable", system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", "Bricolage Grotesque", system-ui, sans-serif;
+  --color-char: #15110e;
+  --color-ash: #241d18;
+  --color-ember: #ff5a1f;
+  --color-flame: #ffb800;
+  --color-cream: #fff4e0;
+  --color-meat: #ff4d6d;
+}
+
+html, body { background: var(--color-char); color: var(--color-cream); font-family: var(--font-sans); }
+body {
+  background-image: radial-gradient(circle at 20% -10%, #ff5a1f33, transparent 45%),
+    radial-gradient(circle at 110% 30%, #ffb80022, transparent 40%);
+  min-height: 100vh;
+}
+
+.sticker { border: 3px solid var(--color-cream); box-shadow: 6px 6px 0 var(--color-ember); border-radius: 1.25rem; }
+.sticker-flame { border: 3px solid var(--color-char); box-shadow: 6px 6px 0 var(--color-char); border-radius: 1.25rem; }
+.btn-chunky { border: 3px solid var(--color-char); box-shadow: 4px 4px 0 var(--color-char); transition: transform .08s, box-shadow .08s; }
+.btn-chunky:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 var(--color-char); }
+.btn-chunky:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--color-char); }
+
+@keyframes stamp { 0% { transform: scale(2.2) rotate(-18deg); opacity: 0 } 60% { transform: scale(.9) rotate(-6deg); opacity: 1 } 80% { transform: scale(1.06) rotate(-9deg) } 100% { transform: scale(1) rotate(-8deg) } }
+.animate-stamp { animation: stamp .6s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes wobble { 0%,100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
+.animate-wobble { animation: wobble 1.2s ease-in-out infinite; }
+@keyframes rise { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
+.animate-rise { animation: rise .45s ease-out both; }
+@keyframes ember { 0% { transform: translateY(0) scale(1); opacity: 1 } 100% { transform: translateY(-110vh) scale(.6) rotate(40deg); opacity: 0 } }
+.ember { position: fixed; bottom: -40px; animation: ember linear forwards; pointer-events: none; z-index: 50; }
+@keyframes grow { from { width: 0 } }
+.animate-grow { animation: grow .9s cubic-bezier(.2,.8,.2,1) both; }

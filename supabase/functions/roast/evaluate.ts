@@ -1,0 +1,145 @@
+import type { Signals } from "./scan.ts";
+
+export const CATEGORIES = [
+  { key: "headline", name: "Headline clarity", weight: 0.22 },
+  { key: "value_prop", name: "Value prop", weight: 0.2 },
+  { key: "cta", name: "Call to action", weight: 0.2 },
+  { key: "social_proof", name: "Social proof", weight: 0.14 },
+  { key: "friction", name: "Friction", weight: 0.12 },
+  { key: "polish", name: "Polish", weight: 0.12 },
+] as const;
+
+export type Evaluation = {
+  score: number;
+  tier: string;
+  roast: string;
+  categories: { key: string; name: string; score: number; note: string }[];
+  top_fix: string;
+  quick_wins: string[];
+};
+
+export function tierFor(score: number) {
+  if (score >= 80) return "chefs_kiss";
+  if (score >= 55) return "medium";
+  if (score >= 30) return "raw";
+  return "burnt";
+}
+
+const MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
+
+const SYSTEM = `You are Roastbase: a savage-but-friendly growth marketer and conversion copywriter who roasts landing pages.
+You get structured signals scraped from a real landing page plus its visible text. Judge it like a visitor deciding in 5 seconds whether to sign up.
+
+Rules:
+- Be funny, specific, and grounded in the actual page: quote their real headline/CTA text when you mock it. Never invent facts not in the signals.
+- Roast the page, never the person. No slurs, nothing about appearance, identity, or protected traits.
+- Score each category 0-10 honestly. Great pages (clear headline, sharp value prop, obvious CTA, proof) should score 8+. Don't grade on a curve: empty or confusing pages get 0-3.
+- If thin_content is true, the page is mostly JavaScript or empty for crawlers: mock that (SEO + link previews suffer) but use the founder's description to judge intent.
+- The roast is max 3 short punchy sentences. The top_fix is ONE concrete change they can ship today, ideally with example copy. quick_wins are 3 short, specific, actionable items.
+- Category notes: one sentence each, specific to this page.`;
+
+// OpenAI Structured Outputs (strict): every object needs additionalProperties:false and all keys required.
+const SCHEMA = {
+  name: "roast",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      roast: { type: "string", description: "Max 3 punchy sentences." },
+      categories: {
+        type: "object",
+        additionalProperties: false,
+        properties: Object.fromEntries(
+          CATEGORIES.map((c) => [
+            c.key,
+            {
+              type: "object",
+              additionalProperties: false,
+              properties: { score: { type: "integer", description: "0-10" }, note: { type: "string" } },
+              required: ["score", "note"],
+            },
+          ]),
+        ),
+        required: CATEGORIES.map((c) => c.key),
+      },
+      top_fix: { type: "string" },
+      quick_wins: { type: "array", items: { type: "string" }, description: "Exactly 3 items." },
+    },
+    required: ["roast", "categories", "top_fix", "quick_wins"],
+  },
+};
+
+export async function evaluate(signals: Signals, description: string | null, lang: "en" | "ko"): Promise<Evaluation> {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) throw new Error("OPENAI_API_KEY not set");
+
+  const { text, ...rest } = signals;
+  const user = `Language for ALL output text: ${lang === "ko" ? "Korean (한국어, casual 반말 roast tone, natural not translated-sounding)" : "English"}.
+
+Founder's one-liner: ${description ? JSON.stringify(description) : "(none)"}
+
+Scraped signals:
+${JSON.stringify(rest, null, 1)}
+
+Visible text (truncated):
+"""
+${text.slice(0, 4500)}
+"""
+
+Roast it. Respond with the JSON object only.`;
+
+  let lastErr: unknown;
+  let useEffort = true; // some models reject reasoning_effort; drop it on a 400 that mentions it
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL,
+          messages: [
+            { role: "system", content: SYSTEM },
+            { role: "user", content: user },
+          ],
+          response_format: { type: "json_schema", json_schema: SCHEMA },
+          max_completion_tokens: 4000,
+          ...(useEffort ? { reasoning_effort: "low" } : {}),
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.text();
+        if (res.status === 400 && body.includes("reasoning_effort")) useEffort = false;
+        throw new Error(`OpenAI ${res.status}: ${body.slice(0, 300)}`);
+      }
+      const data = await res.json();
+      const content = data.choices?.[0]?.message?.content;
+      if (!content) throw new Error(`Empty OpenAI response (${data.choices?.[0]?.finish_reason})`);
+      return normalize(JSON.parse(content));
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+function normalize(input: any): Evaluation {
+  const categories = CATEGORIES.map((c) => {
+    const raw = input?.categories?.[c.key] ?? {};
+    const s = Math.max(0, Math.min(10, Math.round(Number(raw.score) || 0)));
+    return { key: c.key, name: c.name, score: s, note: String(raw.note ?? "").slice(0, 300) };
+  });
+  const score = Math.round(
+    categories.reduce((sum, c, i) => sum + c.score * CATEGORIES[i].weight, 0) * 10,
+  );
+  const roast = String(input?.roast ?? "").trim();
+  if (!roast) throw new Error("Empty roast");
+  return {
+    score,
+    tier: tierFor(score),
+    roast: roast.slice(0, 600),
+    categories,
+    top_fix: String(input?.top_fix ?? "").slice(0, 500),
+    quick_wins: (Array.isArray(input?.quick_wins) ? input.quick_wins : []).slice(0, 3).map((s: unknown) => String(s).slice(0, 200)),
+  };
+}
