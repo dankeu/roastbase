@@ -1,4 +1,5 @@
 import type { Signals } from "./scan.ts";
+import { humanize } from "./text.ts";
 
 export const CATEGORIES = [
   { key: "headline", name: "Headline clarity", weight: 0.22 },
@@ -35,8 +36,12 @@ Rules:
 - Roast the page, never the person. No slurs, nothing about appearance, identity, or protected traits.
 - Score each category 0-10 honestly. Great pages (clear headline, sharp value prop, obvious CTA, proof) should score 8+. Don't grade on a curve: empty or confusing pages get 0-3.
 - If thin_content is true, the page is mostly JavaScript or empty for crawlers: mock that (SEO + link previews suffer) but use the founder's description to judge intent.
-- The roast is max 3 short punchy sentences. The top_fix is ONE concrete change they can ship today, ideally with example copy. quick_wins are 3 short, specific, actionable items.
-- Category notes: one sentence each, specific to this page.`;
+- Keep it SIMPLE to read. Plain everyday words a busy founder gets instantly. No marketing jargon, no filler, no long lists inside sentences.
+- roast: 2 short punchy sentences, 35 words max total.
+- top_fix: ONE change they can ship today, one sentence, 25 words max. If you suggest copy, keep the example short.
+- quick_wins: exactly 3, each one short action starting with a verb, 12 words max.
+- Category notes: one short sentence each, 12 words max, specific to this page.
+- Write like a human, not an AI. NEVER use em dashes (—) or en dashes (–). Use commas, periods, colons, or parentheses instead.`;
 
 // Korean output must read like it was written by a Korean growth marketer, not translated.
 const KO_STYLE = `Language for ALL output text: Korean (한국어). Write natively, as a sharp Korean growth marketer roasting a friend's startup at a Seoul hackathon. Never sound translated.
@@ -44,7 +49,8 @@ const KO_STYLE = `Language for ALL output text: Korean (한국어). Write native
 - top_fix, quick_wins, category notes: 존댓말(~하세요/~해보세요), concrete and actionable. If you suggest copy, write it in natural Korean marketing copy, not translated English.
 - Use terms Korean marketers actually use: 전환율, 이탈, 첫 화면, 헤드라인, CTA 버튼, 가입 폼, 신뢰 요소(후기·고객사 로고), 가치 제안, 랜딩.
 - Korean context when relevant: KakaoTalk link preview (og:image), Naver search, mobile-first users, 카카오/네이버 간편 로그인 reducing signup friction, Korean users expecting 가격·환불 정보 upfront.
-- Keep quoted headline/CTA text from the page in its original language inside quotes (“...”).`;
+- Keep quoted headline/CTA text from the page in its original language inside quotes (“...”).
+- 짧고 쉽게: roast 2문장, top_fix 1문장, quick_wins 각 한 줄(20자 내외), notes 각 한 줄. 어려운 용어나 긴 나열 금지.`;
 
 // OpenAI Structured Outputs (strict): every object needs additionalProperties:false and all keys required.
 const SCHEMA = {
@@ -135,19 +141,19 @@ function normalize(input: any): Evaluation {
   const categories = CATEGORIES.map((c) => {
     const raw = input?.categories?.[c.key] ?? {};
     const s = Math.max(0, Math.min(10, Math.round(Number(raw.score) || 0)));
-    return { key: c.key, name: c.name, score: s, note: String(raw.note ?? "").slice(0, 300) };
+    return { key: c.key, name: c.name, score: s, note: humanize(String(raw.note ?? "")).slice(0, 300) };
   });
   const score = Math.round(
     categories.reduce((sum, c, i) => sum + c.score * CATEGORIES[i].weight, 0) * 10,
   );
-  const roast = String(input?.roast ?? "").trim();
+  const roast = humanize(String(input?.roast ?? "")).trim();
   if (!roast) throw new Error("Empty roast");
   return {
     score,
     tier: tierFor(score),
     roast: roast.slice(0, 600),
     categories,
-    top_fix: String(input?.top_fix ?? "").slice(0, 500),
-    quick_wins: (Array.isArray(input?.quick_wins) ? input.quick_wins : []).slice(0, 3).map((s: unknown) => String(s).slice(0, 200)),
+    top_fix: humanize(String(input?.top_fix ?? "")).slice(0, 500),
+    quick_wins: (Array.isArray(input?.quick_wins) ? input.quick_wins : []).slice(0, 3).map((s: unknown) => humanize(String(s)).slice(0, 200)),
   };
 }

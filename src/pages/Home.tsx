@@ -13,6 +13,7 @@ const T = {
     url: 'yourstartup.com',
     desc: 'Optional: what does it do, in one line? (helps for JS-heavy pages)',
     go: 'Roast my page 🔥',
+    note: 'Heads up: every roast goes on the public Wall of Shame 🪦',
     loading: ['Preheating the oven…', 'Fetching your hero section…', 'Reading your headline… hmm.', 'Counting your CTAs…', 'Looking for social proof… still looking…', 'Checking your forms for friction…', 'Asking the head chef…', 'Plating the roast…'],
   },
   ko: {
@@ -22,6 +23,7 @@ const T = {
     url: 'yourstartup.com',
     desc: '선택: 한 줄로 무슨 서비스인지 알려주세요 (JS로만 된 페이지면 큰 도움 됨)',
     go: '내 페이지 털어주세요 🔥',
+    note: '참고: 모든 로스트는 불명예의 전당에 공개돼요 🪦',
     loading: ['불판 달구는 중…', '첫 화면 긁어오는 중…', '헤드라인 읽는 중… 흠.', 'CTA 버튼 세는 중…', '후기랑 로고 찾는 중… 아직 찾는 중…', '가입 폼 몇 칸인지 세는 중…', '셰프님 호출 중…', '플레이팅 중…'],
   },}
 
@@ -90,7 +92,7 @@ export default function Home() {
           <span className="shrink-0 whitespace-nowrap text-cream/50 font-mono">https://</span>
           <input
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => setUrl(e.target.value.replace(/^\s*(https?:\/\/)+/i, ""))}
             placeholder={t.url}
             disabled={loading}
             autoFocus
@@ -112,6 +114,7 @@ export default function Home() {
         >
           {loading ? <span className="inline-block animate-wobble">🍳 {t.loading[step]}</span> : t.go}
         </button>
+        <p className="text-center text-xs text-cream/50">{t.note}</p>
         {error && <p className="rounded-xl bg-meat/20 px-4 py-3 font-semibold">💥 {error}</p>}
       </form>
 

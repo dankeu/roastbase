@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { fetchWall, hostOf, supabase, type WallRoast, type WallSort } from '../lib/supabase'
 import { tierFor } from '../lib/meter'
 import { useLang } from '../lib/lang'
+import { humanize } from '../lib/text'
 
 const T = {
   en: {
@@ -60,10 +61,10 @@ export default function Wall() {
       .channel('wall-of-shame')
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'roasts', filter: 'is_public=eq.true' },
+        { event: '*', schema: 'public', table: 'roasts', filter: 'is_public=eq.true' },
         (payload) => {
           const r = payload.new as WallRoast & { is_public: boolean }
-          if (!r.is_public) return
+          if (!r?.id || !r.is_public || r.score == null) return
           setRows((prev) => {
             const rest = (prev ?? []).filter((x) => x.id !== r.id)
             return sortRows([r, ...rest], sortRef.current)
@@ -145,7 +146,7 @@ export default function Wall() {
                     <div className="font-display font-extrabold">{r.score}%</div>
                   </div>
                 </div>
-                <p className="mt-3 line-clamp-4 text-cream/85">“{r.roast}”</p>
+                <p className="mt-3 line-clamp-4 text-cream/85">“{humanize(r.roast)}”</p>
                 <div className="mt-3 text-xs font-bold uppercase tracking-wider" style={{ color: tier.color }}>
                   {tier.label[lang]}
                 </div>

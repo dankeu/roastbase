@@ -59,7 +59,11 @@ The AI scores 6 categories 0–10. The server computes the overall score from fi
 | Friction / 이탈 장벽 | `friction` | 12% |
 | Polish / 완성도 | `polish` | 12% |
 
-Each roast returns: the roast (max 3 sentences), 6 category scores with a one-line note, a **#1 fix** to ship today, and **3 quick wins**.
+Each roast returns: the roast (2 short sentences, about 35 words), 6 category scores with a short note (about 12 words), a **#1 fix** (one sentence) to ship today, and **3 quick wins** (one short line each).
+
+**Writing rules for results:** simple, plain words a busy founder gets instantly; no jargon or filler. **No em dashes or en dashes** anywhere in results, so it reads human. Enforced twice: in the prompt and by `humanize()` (`src/lib/text.ts`, copied to `supabase/functions/roast/text.ts`), which also cleans older stored roasts on display.
+
+**Result layout (top to bottom):** site name, Roast Meter, roast, #1 fix, quick wins, score breakdown (compact rows), "What we scanned 👀" (collapsed), wall link.
 
 ## Funnel
 
@@ -67,7 +71,7 @@ Each roast returns: the roast (max 3 sentences), 6 category scores with a one-li
 1. Home: paste URL, optional one-liner, EN/한국어 toggle, "Roast my page 🔥".
 2. Scan + grade: loading lines mirror the real scan steps.
 3. Result shown immediately at `/r/:id`: Roast Meter, roast, #1 fix, category bars, quick wins, "What we saw 👀" scan summary, copy link.
-4. **Post to the Wall of Shame 🪦** (opt-in button on the result). Posting is one-way: once on the wall, it stays.
+4. **Every roast goes on the Wall of Shame 🪦 automatically** (`roasts.is_public` defaults to `true`). The home page warns: "Heads up: every roast goes on the public Wall of Shame 🪦". The result page links to the wall.
 5. **Wall of Shame** at `/wall`: every posted roast, live. New posts slide in for everyone via Supabase Realtime. Tabs: Latest / Most burnt / Chef's Kiss.
 
 **Current focus:** roast analysis + Wall of Shame.
@@ -99,7 +103,8 @@ Browser (Vite + React, Vercel)
 
 ## Stack
 
-- Frontend: Vite + React + TypeScript + Tailwind v4, react-router. Hosted on Vercel (`vercel.json` SPA rewrite).
+- Frontend: Vite + React + TypeScript + Tailwind v4, react-router. Hosted on Vercel. `vercel.json`: SPA rewrite for everything except `/assets/`, HTML `no-cache`, assets immutable (stale tabs get a 404 for old scripts instead of HTML).
+- URL input strips a pasted `http(s)://` since the field already shows `https://`.
 - Backend: Supabase: Postgres + RLS, Edge Functions (Deno), Realtime (enabled on `roasts`), Auth (planned).
 - AI: OpenAI API.
 
@@ -110,7 +115,7 @@ Browser (Vite + React, Vercel)
 
 `public.page_scans` (`supabase/migrations/20261210010000_page_scans.sql`): one row per submitted URL, saved right after scanning and before AI grading. Columns: `url, final_url, lang, description, ok, error, http_status, load_ms, bytes, title, meta_description, og_title, og_image, favicon, viewport, html_lang, h1[], h2[], ctas[], cta_count, forms, form_fields, social_proof[], pricing_mentioned, nav_links, images, images_missing_alt, word_count, thin_content, used_renderer, page_text, created_at`. RLS on with no policies: private, only the edge function (service role) reads/writes. `roasts.scan_id` links a roast to its scan. Cached roasts (same URL + language within 10 minutes) don't create a new scan.
 
-`roasts` RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). Posting to the wall goes through the `publish_roast(roast_id)` RPC (security definer, callable by anon; only sets `is_public = true`, one-way). `replica identity full` so Realtime UPDATE events carry the whole row (`supabase/migrations/20261210020000_wall_of_shame.sql`). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
+`roasts` RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). New roasts are public by default (`is_public` default `true`, `supabase/migrations/20261210030000_auto_wall.sql`). The `publish_roast(roast_id)` RPC still exists but the UI no longer needs it. `replica identity full` so Realtime UPDATE events carry the whole row (`supabase/migrations/20261210020000_wall_of_shame.sql`). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
 
 ## Config and secrets
 

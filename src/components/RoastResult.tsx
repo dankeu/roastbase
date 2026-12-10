@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { publishRoast, type Roast } from '../lib/supabase'
+import type { Roast } from '../lib/supabase'
+import { humanize } from '../lib/text'
 import { RoastMeter } from './RoastMeter'
 import { CategoryBars } from './CategoryBars'
 import { ScanSummary } from './ScanSummary'
 import { setDocLang } from '../lib/meter'
 
 const T = {
-  en: { post: 'Post to the Wall of Shame 🪦', posting: 'Posting…', posted: "You're on the wall! See it →", postFail: 'Could not post. Try again?', postNote: 'Public: anyone can see your score and roast.', fix: '#1 fix — ship it today', wins: 'Quick wins', again: 'Roast another page 🔥', copy: 'Copy link', copied: 'Copied!' },
-  ko: { post: '불명예의 전당에 올리기 🪦', posting: '올리는 중…', posted: '전당에 올라갔어요! 보러 가기 →', postFail: '올리기 실패. 다시 시도해 볼까요?', postNote: '공개됨: 누구나 점수와 로스트를 볼 수 있어요.', fix: '1순위 처방 — 오늘 바로 고치세요', wins: '바로 써먹는 개선 3가지', again: '다른 페이지도 털기 🔥', copy: '링크 복사', copied: '복사 완료!' },
+  en: { post: 'Post to the Wall of Shame 🪦', posting: 'Posting…', posted: "You're on the Wall of Shame 🪦 See it →", postFail: 'Could not post. Try again?', postNote: 'Every roast is public on the wall.', fix: '#1 fix: ship it today', wins: 'Quick wins', details: 'What we scanned 👀', again: 'Roast another page 🔥', copy: 'Copy link', copied: 'Copied!' },
+  ko: { post: '불명예의 전당에 올리기 🪦', posting: '올리는 중…', posted: '불명예의 전당에 올라갔어요 🪦 보러 가기 →', postFail: '올리기 실패. 다시 시도해 볼까요?', postNote: '모든 로스트는 전당에 공개돼요.', fix: '1순위 처방: 오늘 바로 고치세요', wins: '바로 할 수 있는 3가지', details: '스캔한 내용 보기 👀', again: '다른 페이지도 털기 🔥', copy: '링크 복사', copied: '복사 완료!' },
 }
 
 function burst(emoji: string) {
@@ -26,7 +27,6 @@ function burst(emoji: string) {
 }
 
 export function RoastResult({ r, onAgain }: { r: Roast & { is_public?: boolean }; onAgain?: () => void }) {
-  const [wall, setWall] = useState<'idle' | 'posting' | 'posted' | 'failed'>(r.is_public ? 'posted' : 'idle')
   const lang = r.lang
   const t = T[lang]
   const host = (() => { try { return new URL(r.final_url ?? r.url).hostname.replace(/^www\./, '') } catch { return r.url } })()
@@ -50,45 +50,38 @@ export function RoastResult({ r, onAgain }: { r: Roast & { is_public?: boolean }
 
       <blockquote className="sticker bg-ash p-6 -rotate-1 animate-rise">
         <div className="text-4xl leading-none mb-2">🔥</div>
-        <p className="font-display text-xl sm:text-2xl font-bold leading-snug">{r.roast}</p>
+        <p className="font-display text-xl sm:text-2xl font-bold leading-snug">{humanize(r.roast)}</p>
       </blockquote>
 
       <div className="sticker-flame bg-flame text-char p-6 rotate-1 animate-rise">
         <div className="font-display text-sm font-extrabold uppercase tracking-wider">🧯 {t.fix}</div>
-        <p className="mt-2 text-lg font-semibold">{r.top_fix}</p>
+        <p className="mt-2 text-lg font-semibold">{humanize(r.top_fix)}</p>
       </div>
 
-      {r.categories?.length > 0 && <CategoryBars categories={r.categories} lang={lang} />}
-
       {r.quick_wins?.length > 0 && (
-        <div>
-          <div className="font-display font-bold mb-2">⚡ {t.wins}</div>
-          <ul className="space-y-2">
+        <div className="space-y-2">
+          <div className="font-display text-lg font-bold">⚡ {t.wins}</div>
+          <ol className="space-y-2">
             {r.quick_wins.map((w, i) => (
-              <li key={i} className="rounded-xl bg-ash px-4 py-3 border-l-4 border-ember">{w}</li>
+              <li key={i} className="flex gap-3 rounded-xl bg-ash px-4 py-3 text-lg">
+                <span className="font-display font-extrabold text-flame">{i + 1}</span>
+                <span>{humanize(w)}</span>
+              </li>
             ))}
-          </ul>
+          </ol>
         </div>
       )}
 
-      <ScanSummary r={r} lang={lang} />
+      {r.categories?.length > 0 && <CategoryBars categories={r.categories} lang={lang} />}
+
+      <details className="group rounded-2xl border-[3px] border-dashed border-cream/20 px-4 py-3">
+        <summary className="cursor-pointer select-none font-display font-bold text-cream/70 group-open:mb-3">{t.details}</summary>
+        <ScanSummary r={r} lang={lang} />
+      </details>
 
       <div className="sticker bg-ash p-5 text-center space-y-2 -rotate-[0.6deg]">
-        {wall === 'posted' ? (
-          <Link to="/wall" className="btn-chunky inline-block rounded-full bg-flame px-6 py-3 font-display font-extrabold text-char">{t.posted}</Link>
-        ) : (
-          <button
-            disabled={wall === 'posting'}
-            onClick={async () => {
-              setWall('posting')
-              setWall((await publishRoast(r.id)) ? 'posted' : 'failed')
-            }}
-            className="btn-chunky rounded-full bg-meat px-6 py-3 font-display text-lg font-extrabold text-char disabled:opacity-60"
-          >
-            {wall === 'posting' ? t.posting : t.post}
-          </button>
-        )}
-        <p className="text-xs text-cream/50">{wall === 'failed' ? t.postFail : t.postNote}</p>
+        <Link to="/wall" className="btn-chunky inline-block rounded-full bg-meat px-6 py-3 font-display text-lg font-extrabold text-char">{t.posted}</Link>
+        <p className="text-xs text-cream/50">{t.postNote}</p>
       </div>
 
       <div className="flex flex-wrap justify-center gap-3">
