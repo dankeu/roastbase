@@ -14,7 +14,8 @@ Built for a Supabase hackathon (Seoul). Every voter has a project URL and is cur
 
 | What | Where |
 |---|---|
-| Live site | https://roastbase.app (DNS pending) · https://roastbase.vercel.app |
+| Live site | https://roastbase.app (fallback: https://roastbase.vercel.app) |
+| Domain | Registered at Cloudflare (nameservers stay on Cloudflare). DNS: `A @ 76.76.21.21`, `CNAME www cname.vercel-dns.com`, both proxy off (DNS only). HTTPS cert issued by Vercel. |
 | Vercel project | `roastbase` (team `daniels-projects-e71b1aaf`) |
 | GitHub | https://github.com/dankeu/roastbase |
 | Supabase project | https://xaukeczldwpjjnaphynw.supabase.co (ref `xaukeczldwpjjnaphynw`) |
