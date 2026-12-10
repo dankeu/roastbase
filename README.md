@@ -23,10 +23,11 @@ Built for a Supabase hackathon (Seoul). Every voter has a project URL and is cur
 
 - **Name:** Roastbase (logo: `roast` + `base` in ember orange + 🔥)
 - **Tagline:** Paste your landing page. Get roasted.
-- **Korean tagline:** 랜딩 페이지를 붙여넣고, 구워지세요.
+- **Korean tagline:** 랜딩 페이지 붙여넣고, 탈탈 털려보세요.
 - **Positioning:** a fun way to get marketing advice and funnel optimization.
 - **Voice:** savage but friendly. Roast the page, never the person. Funny, specific, grounded in the actual page.
-- **Languages:** English and Korean (한국어). Toggle on the home page; the roast is written in the selected language.
+- **Languages:** English and Korean (한국어). Toggle on the home page (defaults to the browser language). Everything is localized: UI copy, tiers, category names, scan summary, error messages, and the roast itself.
+- **Korean voice:** native, never translated. Roast in friendly 반말, short and spicy; fixes and notes in 존댓말 (~하세요). Use the words Korean marketers use (전환율, 이탈, 첫 화면, CTA 버튼, 가입 폼, 신뢰 요소, 가치 제안) and Korean context (KakaoTalk link previews, Naver, mobile-first, Kakao/Naver login, upfront 가격·환불 info). Korean text uses `word-break: keep-all`. Prompt: `KO_STYLE` in `supabase/functions/roast/evaluate.ts`.
 - **Look:** playful. Near-black background, ember orange `#ff5a1f`, flame yellow `#ffb800`, cream `#fff4e0`, meat pink `#ff4d6d`. Fonts: Bricolage Grotesque (display) + Pretendard (Korean/body). Tilted sticker cards, thick borders, hard drop shadows, wobble/stamp animations, emoji confetti.
 
 ## Roast Meter
@@ -35,23 +36,23 @@ Score is 0–100, Rotten-Tomatoes style. Source of truth in code: `src/lib/meter
 
 | Score | Tier key | Label (EN / KO) | Emoji |
 |---|---|---|---|
-| 80–100 | `chefs_kiss` | Chef's Kiss / 셰프의 키스 | 👨‍🍳 |
+| 80–100 | `chefs_kiss` | Chef's Kiss / 셰프 인정 | 👨‍🍳 |
 | 55–79 | `medium` | Medium / 미디엄 | 🍖 |
-| 30–54 | `raw` | Raw / 날것 | 🥩 |
-| 0–29 | `burnt` | Burnt to a crisp / 새까맣게 탐 | 💀 |
+| 30–54 | `raw` | Raw / 덜 익음 | 🥩 |
+| 0–29 | `burnt` | Burnt to a crisp / 숯검댕이 | 💀 |
 
 ### Grading rubric
 
 The AI scores 6 categories 0–10. The server computes the overall score from fixed weights (the model never picks the total), so the meter always matches the bars.
 
-| Category | Key | Weight |
+| Category (EN / KO) | Key | Weight |
 |---|---|---|
-| Headline clarity | `headline` | 22% |
-| Value prop | `value_prop` | 20% |
-| Call to action | `cta` | 20% |
-| Social proof | `social_proof` | 14% |
-| Friction | `friction` | 12% |
-| Polish | `polish` | 12% |
+| Headline clarity / 헤드라인 명확성 | `headline` | 22% |
+| Value prop / 가치 제안 | `value_prop` | 20% |
+| Call to action / CTA (행동 유도) | `cta` | 20% |
+| Social proof / 신뢰 요소 | `social_proof` | 14% |
+| Friction / 이탈 장벽 | `friction` | 12% |
+| Polish / 완성도 | `polish` | 12% |
 
 Each roast returns: the roast (max 3 sentences), 6 category scores with a one-line note, a **#1 fix** to ship today, and **3 quick wins**.
 

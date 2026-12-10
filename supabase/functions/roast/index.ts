@@ -66,8 +66,8 @@ Deno.serve(async (req) => {
     if (error) throw error;
     return json(data);
   } catch (e) {
-    if (e instanceof ScanError) return json({ error: e.message }, 422);
+    if (e instanceof ScanError) return json({ error: lang === "ko" ? e.ko : e.message }, 422);
     console.error(e);
-    return json({ error: "The oven exploded. Try again in a sec." }, 500);
+    return json({ error: lang === "ko" ? "오븐이 터졌어요. 잠시 후 다시 시도해 주세요." : "The oven exploded. Try again in a sec." }, 500);
   }
 });

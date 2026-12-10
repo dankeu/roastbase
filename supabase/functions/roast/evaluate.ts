@@ -38,6 +38,14 @@ Rules:
 - The roast is max 3 short punchy sentences. The top_fix is ONE concrete change they can ship today, ideally with example copy. quick_wins are 3 short, specific, actionable items.
 - Category notes: one sentence each, specific to this page.`;
 
+// Korean output must read like it was written by a Korean growth marketer, not translated.
+const KO_STYLE = `Language for ALL output text: Korean (한국어). Write natively, as a sharp Korean growth marketer roasting a friend's startup at a Seoul hackathon. Never sound translated.
+- Roast: 친근한 반말, 짧고 맵게. Korean internet-style punchlines are welcome (예: "~인 줄", "이건 좀...", "솔직히 말해서", "ㅋㅋ" at most once). No forced English puns.
+- top_fix, quick_wins, category notes: 존댓말(~하세요/~해보세요), concrete and actionable. If you suggest copy, write it in natural Korean marketing copy, not translated English.
+- Use terms Korean marketers actually use: 전환율, 이탈, 첫 화면, 헤드라인, CTA 버튼, 가입 폼, 신뢰 요소(후기·고객사 로고), 가치 제안, 랜딩.
+- Korean context when relevant: KakaoTalk link preview (og:image), Naver search, mobile-first users, 카카오/네이버 간편 로그인 reducing signup friction, Korean users expecting 가격·환불 정보 upfront.
+- Keep quoted headline/CTA text from the page in its original language inside quotes (“...”).`;
+
 // OpenAI Structured Outputs (strict): every object needs additionalProperties:false and all keys required.
 const SCHEMA = {
   name: "roast",
@@ -75,7 +83,7 @@ export async function evaluate(signals: Signals, description: string | null, lan
   if (!key) throw new Error("OPENAI_API_KEY not set");
 
   const { text, ...rest } = signals;
-  const user = `Language for ALL output text: ${lang === "ko" ? "Korean (한국어, casual 반말 roast tone, natural not translated-sounding)" : "English"}.
+  const user = `${lang === "ko" ? KO_STYLE : "Language for ALL output text: English."}
 
 Founder's one-liner: ${description ? JSON.stringify(description) : "(none)"}
 

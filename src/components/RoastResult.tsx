@@ -4,10 +4,11 @@ import type { Roast } from '../lib/supabase'
 import { RoastMeter } from './RoastMeter'
 import { CategoryBars } from './CategoryBars'
 import { ScanSummary } from './ScanSummary'
+import { setDocLang } from '../lib/meter'
 
 const T = {
   en: { fix: '#1 fix — ship it today', wins: 'Quick wins', again: 'Roast another page 🔥', copy: 'Copy link', copied: 'Copied!' },
-  ko: { fix: '1순위 수정 — 오늘 바로', wins: '빠른 개선', again: '다른 페이지 굽기 🔥', copy: '링크 복사', copied: '복사됨!' },
+  ko: { fix: '1순위 처방 — 오늘 바로 고치세요', wins: '바로 써먹는 개선 3가지', again: '다른 페이지도 털기 🔥', copy: '링크 복사', copied: '복사 완료!' },
 }
 
 function burst(emoji: string) {
@@ -28,6 +29,8 @@ export function RoastResult({ r, onAgain }: { r: Roast; onAgain?: () => void }) 
   const lang = r.lang
   const t = T[lang]
   const host = (() => { try { return new URL(r.final_url ?? r.url).hostname.replace(/^www\./, '') } catch { return r.url } })()
+
+  useEffect(() => setDocLang(lang), [lang])
 
   useEffect(() => {
     if (r.score < 30) burst('🔥')
@@ -54,7 +57,7 @@ export function RoastResult({ r, onAgain }: { r: Roast; onAgain?: () => void }) 
         <p className="mt-2 text-lg font-semibold">{r.top_fix}</p>
       </div>
 
-      <CategoryBars categories={r.categories} />
+      <CategoryBars categories={r.categories} lang={lang} />
 
       {r.quick_wins?.length > 0 && (
         <div>

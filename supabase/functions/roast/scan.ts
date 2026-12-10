@@ -42,21 +42,25 @@ const PROOF_WORDS: [string, RegExp][] = [
   ["user numbers", /\b\d[\d,.]*\s?(k|m|\+)?\s?(users|customers|teams|companies|developers|downloads|members)\b|\d[\d,.]*\s?(명|개 팀|개 기업)/i],
 ];
 
-export class ScanError extends Error {}
+export class ScanError extends Error {
+  constructor(message: string, public ko: string) {
+    super(message);
+  }
+}
 
 export function validateUrl(raw: string): URL {
   let u: URL;
   try {
     u = new URL(/^https?:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`);
   } catch {
-    throw new ScanError("That doesn't look like a URL.");
+    throw new ScanError("That doesn't look like a URL.", "URL 형식이 아닌 것 같아요.");
   }
-  if (!/^https?:$/.test(u.protocol)) throw new ScanError("Only http(s) URLs, chef.");
+  if (!/^https?:$/.test(u.protocol)) throw new ScanError("Only http(s) URLs, chef.", "http(s) 주소만 받아요, 셰프님.");
   const h = u.hostname.toLowerCase();
   if (
     h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || !h.includes(".") ||
     /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h.startsWith("[")
-  ) throw new ScanError("Nice try. Public URLs only.");
+  ) throw new ScanError("Nice try. Public URLs only.", "좋은 시도였어요. 공개된 URL만 됩니다.");
   return u;
 }
 
@@ -137,18 +141,20 @@ export async function scan(rawUrl: string): Promise<Signals> {
   try {
     ({ res, body: html, bytes } = await fetchCapped(url.toString(), 10_000));
   } catch (e) {
-    throw new ScanError(
-      e instanceof DOMException && e.name === "AbortError"
-        ? "Your page took over 10 seconds to load. That's the roast."
-        : "Couldn't reach that page. Is it live?",
-    );
+    if (e instanceof DOMException && e.name === "AbortError") {
+      throw new ScanError(
+        "Your page took over 10 seconds to load. That's the roast.",
+        "페이지 로딩에 10초 넘게 걸렸어요. 이게 바로 로스트입니다.",
+      );
+    }
+    throw new ScanError("Couldn't reach that page. Is it live?", "페이지에 접속이 안 돼요. 배포는 된 거 맞죠?");
   }
   const load_ms = Date.now() - start;
-  if (res.status >= 400) throw new ScanError(`Your page returned HTTP ${res.status}. Ouch.`);
+  if (res.status >= 400) throw new ScanError(`Your page returned HTTP ${res.status}. Ouch.`, `페이지가 HTTP ${res.status} 에러를 뱉었어요. 아야.`);
 
   // Pad closing tags so textContent doesn't glue words across elements.
   const doc = new DOMParser().parseFromString(html.replace(/(<\/[a-z0-9]+>|<br\s*\/?>)/gi, "$1 "), "text/html");
-  if (!doc) throw new ScanError("Couldn't parse that page.");
+  if (!doc) throw new ScanError("Couldn't parse that page.", "페이지를 읽을 수가 없어요.");
 
   const meta = (sel: string) => clean(doc.querySelector(sel)?.getAttribute("content"), 300);
   const all = (sel: string) => Array.from(doc.querySelectorAll(sel)) as unknown as Element[];

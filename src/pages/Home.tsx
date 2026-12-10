@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { roastUrl, type Lang, type Roast } from '../lib/supabase'
 import { RoastResult } from '../components/RoastResult'
+import { setDocLang, TIERS } from '../lib/meter'
 
 const T = {
   en: {
@@ -14,15 +15,14 @@ const T = {
     loading: ['Preheating the oven…', 'Fetching your hero section…', 'Reading your headline… hmm.', 'Counting your CTAs…', 'Looking for social proof… still looking…', 'Checking your forms for friction…', 'Asking the head chef…', 'Plating the roast…'],
   },
   ko: {
-    tag: '랜딩 페이지를 붙여넣고,',
-    tag2: '구워지세요.',
-    sub: 'AI 그로스 마케터가 페이지를 스캔하고 로스트 미터로 채점한 뒤, 뭘 고쳐야 하는지 정확히 알려줍니다. 잔인하게. 애정을 담아.',
+    tag: '랜딩 페이지 붙여넣고,',
+    tag2: '탈탈 털려보세요.',
+    sub: 'AI 그로스 마케터가 실제 페이지를 뜯어보고, 로스트 미터로 점수 매기고, 뭘 고쳐야 전환율이 오르는지 콕 집어줍니다. 맵게, 근데 애정 듬뿍.',
     url: 'yourstartup.com',
-    desc: '선택: 한 줄로 뭐 하는 서비스인가요? (JS 위주 페이지면 도움 됨)',
-    go: '내 페이지 굽기 🔥',
-    loading: ['오븐 예열 중…', '히어로 섹션 가져오는 중…', '헤드라인 읽는 중… 음.', 'CTA 버튼 세는 중…', '사회적 증거 찾는 중… 아직 찾는 중…', '폼 마찰 체크 중…', '수석 셰프에게 물어보는 중…', '로스트 플레이팅 중…'],
-  },
-}
+    desc: '선택: 한 줄로 무슨 서비스인지 알려주세요 (JS로만 된 페이지면 큰 도움 됨)',
+    go: '내 페이지 털어주세요 🔥',
+    loading: ['불판 달구는 중…', '첫 화면 긁어오는 중…', '헤드라인 읽는 중… 흠.', 'CTA 버튼 세는 중…', '후기랑 로고 찾는 중… 아직 찾는 중…', '가입 폼 몇 칸인지 세는 중…', '셰프님 호출 중…', '플레이팅 중…'],
+  },}
 
 export default function Home() {
   const [lang, setLang] = useState<Lang>(() => (navigator.language.startsWith('ko') ? 'ko' : 'en'))
@@ -34,6 +34,8 @@ export default function Home() {
   const [result, setResult] = useState<Roast | null>(null)
   const nav = useNavigate()
   const t = T[lang]
+
+  useEffect(() => setDocLang(lang), [lang])
 
   useEffect(() => {
     if (!loading) return
@@ -100,7 +102,7 @@ export default function Home() {
 
       <form onSubmit={submit} className="sticker bg-ash p-5 sm:p-6 space-y-3 rotate-[0.5deg]">
         <div className="flex items-center gap-2 rounded-2xl bg-char px-4 border-[3px] border-cream/30 focus-within:border-flame">
-          <span className="text-cream/50 font-mono">https://</span>
+          <span className="shrink-0 whitespace-nowrap text-cream/50 font-mono">https://</span>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -129,10 +131,12 @@ export default function Home() {
       </form>
 
       <div className="flex justify-center gap-6 text-center text-sm text-cream/60">
-        <div><div className="text-3xl">💀</div>Burnt</div>
-        <div><div className="text-3xl">🥩</div>Raw</div>
-        <div><div className="text-3xl">🍖</div>Medium</div>
-        <div><div className="text-3xl">👨‍🍳</div>Chef's Kiss</div>
+        {[...TIERS].reverse().map((tier) => (
+          <div key={tier.key}>
+            <div className="text-3xl">{tier.emoji}</div>
+            {tier.label[lang]}
+          </div>
+        ))}
       </div>
     </div>
   )

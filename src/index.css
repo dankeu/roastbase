@@ -34,3 +34,7 @@ body {
 .ember { position: fixed; bottom: -40px; animation: ember linear forwards; pointer-events: none; z-index: 50; }
 @keyframes grow { from { width: 0 } }
 .animate-grow { animation: grow .9s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Korean: break at word boundaries, not mid-word; slightly looser leading for Hangul. */
+html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
+html:lang(ko) .font-display { letter-spacing: -0.02em; }

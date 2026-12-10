@@ -51,7 +51,7 @@ export async function roastUrl(url: string, description: string, lang: Lang): Pr
     body: JSON.stringify({ url, description, lang }),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? 'Something burned. Try again.')
+  if (!res.ok) throw new Error(data.error ?? (lang === 'ko' ? '뭔가 타버렸어요. 다시 시도해 주세요.' : 'Something burned. Try again.'))
   return data as Roast
 }
 
