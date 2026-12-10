@@ -23,6 +23,9 @@ Built for a Supabase hackathon (Seoul). Every voter has a project URL and is cur
 
 - **Name:** Roastbase (logo: `roast` + `base` in ember orange + 🔥)
 - **Tagline:** Paste your landing page. Get roasted.
+- **Subline:** Let a marketing agent look at your page, roast it, and tell you exactly what to fix.
+- **Korean subline:** 마케팅 에이전트가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.
+- **Headline layout:** always exactly two lines. Line 1 is the first half of the tagline, line 2 is "Get roasted." on the orange sticker. Neither line may wrap, on any screen size.
 - **Korean tagline:** 랜딩 페이지 붙여넣고, 탈탈 털려보세요.
 - **Positioning:** a fun way to get marketing advice and funnel optimization.
 - **Voice:** savage but friendly. Roast the page, never the person. Funny, specific, grounded in the actual page.

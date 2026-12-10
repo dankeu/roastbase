@@ -8,7 +8,7 @@ const T = {
   en: {
     tag: 'Paste your landing page.',
     tag2: 'Get roasted.',
-    sub: 'An AI growth marketer scans your page, grades it on the Roast Meter, and tells you exactly what to fix. Brutally. Lovingly.',
+    sub: 'Let a marketing agent look at your page, roast it, and tell you exactly what to fix.',
     url: 'yourstartup.com',
     desc: 'Optional: what does it do, in one line? (helps for JS-heavy pages)',
     go: 'Roast my page 🔥',
@@ -17,7 +17,7 @@ const T = {
   ko: {
     tag: '랜딩 페이지 붙여넣고,',
     tag2: '탈탈 털려보세요.',
-    sub: 'AI 그로스 마케터가 실제 페이지를 뜯어보고, 로스트 미터로 점수 매기고, 뭘 고쳐야 전환율이 오르는지 콕 집어줍니다. 맵게, 근데 애정 듬뿍.',
+    sub: '마케팅 에이전트가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.',
     url: 'yourstartup.com',
     desc: '선택: 한 줄로 무슨 서비스인지 알려주세요 (JS로만 된 페이지면 큰 도움 됨)',
     go: '내 페이지 털어주세요 🔥',
@@ -92,10 +92,9 @@ export default function Home() {
 
       <div className="text-center space-y-4">
         <div className="text-7xl animate-wobble inline-block">🔥</div>
-        <h1 className="font-display text-5xl sm:text-7xl font-extrabold leading-[0.95] tracking-tight">
-          {t.tag}
-          <br />
-          <span className="inline-block -rotate-2 mt-2 rounded-2xl bg-ember px-4 text-char shadow-[6px_6px_0_#fff4e0]">{t.tag2}</span>
+        <h1 className="font-display text-[clamp(1.6rem,7.2vw,3.4rem)] font-extrabold leading-[1.05] tracking-tight">
+          <span className="block whitespace-nowrap">{t.tag}</span>
+          <span className="inline-block whitespace-nowrap -rotate-2 mt-2 rounded-2xl bg-ember px-4 text-char shadow-[6px_6px_0_#fff4e0]">{t.tag2}</span>
         </h1>
         <p className="mx-auto max-w-xl text-cream/75 text-lg">{t.sub}</p>
       </div>
