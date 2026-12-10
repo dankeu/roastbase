@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { roastUrl, type Lang, type Roast } from '../lib/supabase'
+import { roastUrl, type Roast } from '../lib/supabase'
 import { RoastResult } from '../components/RoastResult'
-import { setDocLang, TIERS } from '../lib/meter'
+import { TIERS } from '../lib/meter'
+import { useLang } from '../lib/lang'
 
 const T = {
   en: {
@@ -25,7 +26,7 @@ const T = {
   },}
 
 export default function Home() {
-  const [lang, setLang] = useState<Lang>(() => (navigator.language.startsWith('ko') ? 'ko' : 'en'))
+  const [lang] = useLang()
   const [url, setUrl] = useState('')
   const [desc, setDesc] = useState('')
   const [loading, setLoading] = useState(false)
@@ -35,7 +36,6 @@ export default function Home() {
   const nav = useNavigate()
   const t = T[lang]
 
-  useEffect(() => setDocLang(lang), [lang])
 
   useEffect(() => {
     if (!loading) return
@@ -76,20 +76,6 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
-      <div className="flex justify-end">
-        <div className="inline-flex rounded-full border-[3px] border-cream p-1 font-display font-bold">
-          {(['en', 'ko'] as Lang[]).map((l) => (
-            <button
-              key={l}
-              onClick={() => setLang(l)}
-              className={`rounded-full px-4 py-1 transition ${lang === l ? 'bg-flame text-char' : 'text-cream/70'}`}
-            >
-              {l === 'en' ? 'EN' : '한국어'}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="text-center space-y-4">
         <div className="text-7xl animate-wobble inline-block">🔥</div>
         <h1 className="font-display text-[clamp(1.6rem,7.2vw,3.4rem)] font-extrabold leading-[1.05] tracking-tight">

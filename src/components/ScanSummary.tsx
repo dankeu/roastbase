@@ -7,7 +7,9 @@ const T = {
 }
 
 export function ScanSummary({ r, lang }: { r: Roast; lang: Lang }) {
-  const s = r.signals
+  const raw = (r.signals ?? {}) as Partial<Roast['signals']>
+  if (!raw.title && raw.word_count === undefined) return null
+  const s = { ...raw, h1: raw.h1 ?? [], ctas: raw.ctas ?? [], forms: raw.forms ?? [], social_proof: raw.social_proof ?? [], load_ms: raw.load_ms ?? 0, word_count: raw.word_count ?? 0 } as Roast['signals']
   const t = T[lang]
   const yes = (b: boolean) => (b ? '✅' : '❌')
   const fields = s.forms.reduce((n, f) => n + f.inputs, 0)

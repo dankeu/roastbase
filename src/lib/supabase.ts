@@ -38,6 +38,7 @@ export type Roast = {
     nav_links: number
   }
   created_at: string
+  is_public?: boolean
 }
 
 export async function roastUrl(url: string, description: string, lang: Lang): Promise<Roast> {
@@ -58,4 +59,33 @@ export async function roastUrl(url: string, description: string, lang: Lang): Pr
 export async function getRoast(id: string): Promise<Roast | null> {
   const { data } = await supabase.from('roasts').select('*').eq('id', id).maybeSingle()
   return data as Roast | null
+}
+
+export type WallSort = 'latest' | 'burnt' | 'best'
+
+export type WallRoast = Pick<Roast, 'id' | 'url' | 'final_url' | 'lang' | 'score' | 'tier' | 'roast' | 'created_at'>
+
+export const WALL_COLS = 'id,url,final_url,lang,score,tier,roast,created_at'
+
+export async function fetchWall(sort: WallSort): Promise<WallRoast[]> {
+  let q = supabase.from('roasts').select(WALL_COLS).eq('is_public', true)
+  q =
+    sort === 'latest'
+      ? q.order('created_at', { ascending: false })
+      : q.order('score', { ascending: sort === 'burnt' }).order('created_at', { ascending: false })
+  const { data } = await q.limit(60)
+  return (data ?? []) as WallRoast[]
+}
+
+export async function publishRoast(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('publish_roast', { roast_id: id })
+  return !error && data === true
+}
+
+export function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
 }

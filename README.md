@@ -26,10 +26,11 @@ Built for a Supabase hackathon (Seoul). Every voter has a project URL and is cur
 - **Subline:** Let AI look at your page, roast it, and tell you exactly what to fix.
 - **Korean subline:** AI가 페이지를 훑어보고 탈탈 털어드려요. 뭘 고쳐야 할지까지 콕 집어서.
 - **Headline layout:** always exactly two lines. Line 1 is the first half of the tagline, line 2 is "Get roasted." on the orange sticker. Neither line may wrap, on any screen size.
+- **Wall of Shame name:** Wall of Shame 🪦 / 불명예의 전당 🪦
 - **Korean tagline:** 랜딩 페이지 붙여넣고, 탈탈 털려보세요.
 - **Positioning:** a fun way to get marketing advice and funnel optimization.
 - **Voice:** savage but friendly. Roast the page, never the person. Funny, specific, grounded in the actual page.
-- **Languages:** English and Korean (한국어). Toggle on the home page (defaults to the browser language). Everything is localized: UI copy, tiers, category names, scan summary, error messages, and the roast itself.
+- **Languages:** English and Korean (한국어). Toggle in the header on every page, remembered across visits (defaults to the browser language). Everything is localized: UI copy, tiers, category names, scan summary, error messages, and the roast itself.
 - **Korean voice:** native, never translated. Roast in friendly 반말, short and spicy; fixes and notes in 존댓말 (~하세요). Use the words Korean marketers use (전환율, 이탈, 첫 화면, CTA 버튼, 가입 폼, 신뢰 요소, 가치 제안) and Korean context (KakaoTalk link previews, Naver, mobile-first, Kakao/Naver login, upfront 가격·환불 info). Korean text uses `word-break: keep-all`. Prompt: `KO_STYLE` in `supabase/functions/roast/evaluate.ts`.
 - **Look:** playful. Near-black background, ember orange `#ff5a1f`, flame yellow `#ffb800`, cream `#fff4e0`, meat pink `#ff4d6d`. Fonts: Bricolage Grotesque (display) + Pretendard (Korean/body). Tilted sticker cards, thick borders, hard drop shadows, wobble/stamp animations, emoji confetti.
 
@@ -65,13 +66,16 @@ Each roast returns: the roast (max 3 sentences), 6 category scores with a one-li
 1. Home: paste URL, optional one-liner, EN/한국어 toggle, "Roast my page 🔥".
 2. Scan + grade: loading lines mirror the real scan steps.
 3. Result shown immediately at `/r/:id`: Roast Meter, roast, #1 fix, category bars, quick wins, "What we saw 👀" scan summary, copy link.
+4. **Post to the Wall of Shame 🪦** (opt-in button on the result). Posting is one-way: once on the wall, it stays.
+5. **Wall of Shame** at `/wall`: every posted roast, live. New posts slide in for everyone via Supabase Realtime. Tabs: Latest / Most burnt / Chef's Kiss.
 
-**Next (planned, in order):**
-1. **Signup gate:** results hidden until the user signs up (Supabase Auth, email + password, email confirmation off). Roast is claimed to the user via a `claim_roast` RPC; RLS becomes owner-only.
-2. **Wall of Shame:** logged-in users can post their roast publicly (`is_public`); new posts appear live for everyone via Supabase Realtime.
-3. **Full Roast, $19.99:** paid marketing teardown (messaging, CTA, funnel leaks, 3 prioritized fixes) via a Stripe Payment Link with `client_reference_id=<roast id>`. Fulfillment is manual for now.
-4. **Share card:** 1200×630 PNG of the roast for screenshots.
-5. **Vote line** under each roast: "Laughed? Vote for Roastbase 🗳️".
+**Current focus:** roast analysis + Wall of Shame.
+
+**Later (ideas, not being built now):**
+1. **Paywall / deep roast:** "Want a deep roast? Pay now and get a full scale analysis of how you can improve your product." Price was discussed at $19.99 (Stripe Payment Link with `client_reference_id=<roast id>`, manual fulfillment). Idea only.
+2. **Signup gate:** results hidden until the user signs up (Supabase Auth). Roast claimed via a `claim_roast` RPC; RLS becomes owner-only.
+3. **Share card:** 1200×630 PNG of the roast for screenshots.
+4. **Vote line** under each roast: "Laughed? Vote for Roastbase 🗳️".
 
 ## How it works
 
@@ -105,7 +109,7 @@ Browser (Vite + React, Vercel)
 
 `public.page_scans` (`supabase/migrations/20261210010000_page_scans.sql`): one row per submitted URL, saved right after scanning and before AI grading. Columns: `url, final_url, lang, description, ok, error, http_status, load_ms, bytes, title, meta_description, og_title, og_image, favicon, viewport, html_lang, h1[], h2[], ctas[], cta_count, forms, form_fields, social_proof[], pricing_mentioned, nav_links, images, images_missing_alt, word_count, thin_content, used_renderer, page_text, created_at`. RLS on with no policies: private, only the edge function (service role) reads/writes. `roasts.scan_id` links a roast to its scan. Cached roasts (same URL + language within 10 minutes) don't create a new scan.
 
-`roasts` RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
+`roasts` RLS: read open to anon for the MVP; no insert/update policies (writes only via the edge function's service role). Posting to the wall goes through the `publish_roast(roast_id)` RPC (security definer, callable by anon; only sets `is_public = true`, one-way). `replica identity full` so Realtime UPDATE events carry the whole row (`supabase/migrations/20261210020000_wall_of_shame.sql`). `user_id` and `is_public` exist already for the signup gate and Wall of Shame.
 
 ## Config and secrets
 
@@ -151,6 +155,9 @@ src/
   App.tsx                 layout + routes (/ and /r/:id)
   pages/Home.tsx          form, EN/KO toggle, loading lines, inline result
   pages/RoastPage.tsx     /r/:id permalink
+  pages/Wall.tsx          /wall, Wall of Shame (live, tabs: Latest / Most burnt / Chef's Kiss)
+  components/LangToggle.tsx  EN/한국어 toggle in the header
+  lib/lang.ts             shared language state (localStorage `roastbase.lang`, defaults to browser language)
   components/RoastMeter.tsx, CategoryBars.tsx, ScanSummary.tsx, RoastResult.tsx
   lib/supabase.ts         client, types, roastUrl(), getRoast()
   lib/meter.ts            tiers (labels, emoji, colors)
